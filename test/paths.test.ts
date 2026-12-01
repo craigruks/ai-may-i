@@ -10,7 +10,7 @@ import { runCli } from "../src/cli.js";
 import { userConfigPath } from "../src/config.js";
 import { personHome } from "../src/home.js";
 import { receiptsPath } from "../src/receipts.js";
-import { clock } from "./support/harness.js";
+import { clock, tempDir } from "./support/harness.js";
 
 const PERSON = "/Users/me";
 const AGENT_ENV = {
@@ -58,7 +58,7 @@ describe("where may-i looks", () => {
 
 describe("the real may-i process", () => {
   it("reads receipts from the user database's home, whatever HOME and XDG_STATE_HOME say", () => {
-    const fake = mkdtempSync(join(tmpdir(), "may-i-agent-"));
+    const fake = tempDir("may-i-agent-");
     const marker = "agent-planted-receipt-marker";
     for (const dir of [join(fake, "state", "may-i"), join(fake, ".local", "state", "may-i")]) {
       mkdirSync(dir, { recursive: true });

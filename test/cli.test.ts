@@ -11,7 +11,7 @@ import type { MacShell, ShellResult } from "../src/dialog.js";
 import { EXIT_REFUSED } from "../src/gate.js";
 import type { ReceiptSink } from "../src/receipts.js";
 import { VERSION } from "../src/version.js";
-import { clock, STAGING_ENV } from "./support/harness.js";
+import { clock, STAGING_ENV, tempDir } from "./support/harness.js";
 
 const USER_CONFIG = "/home/u/.config/may-i/config.json";
 
@@ -169,7 +169,7 @@ describe("may-i", () => {
 
 describe("may-i, as a real process", () => {
   // The agent's HOME and XDG dirs: may-i must read and write none of them.
-  const home = mkdtempSync(join(tmpdir(), "may-i-home-"));
+  const home = tempDir("may-i-home-");
   const env = {
     PATH: process.env.PATH ?? "",
     HOME: home,

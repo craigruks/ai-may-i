@@ -1,17 +1,19 @@
 // Proves the example checker holds each recipe to the fields its script reads: the examples
 // pass, and every way of showing an approval more fields than the command uses fails.
+
 import { describe, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkEnvFiles } from "../examples/check-env-files.js";
+import { tempDir } from "./support/harness.js";
 
 const EXAMPLES = fileURLToPath(new URL("../examples", import.meta.url));
 
 /** A throwaway repo: a justfile plus whatever env files and scripts the case needs. */
 function repo(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), "env-files-"));
+  const dir = tempDir("env-files-");
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(join(dir, path, ".."), { recursive: true });
     writeFileSync(join(dir, path), text);

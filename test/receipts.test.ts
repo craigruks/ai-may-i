@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gate } from "../src/gate.js";
 import { fileSink, type ReceiptSink, receiptWriter } from "../src/receipts.js";
-import { fakePrompt, harness } from "./support/harness.js";
+import { fakePrompt, harness, tempDir } from "./support/harness.js";
 
 const PROD = ["op", "read", "op://Prod/db/password"];
 
@@ -68,7 +68,7 @@ describe("receiptWriter", () => {
 
 describe("fileSink", () => {
   it("appends a line to an owner-only file, making its directory", () => {
-    const path = join(mkdtempSync(join(tmpdir(), "may-i-")), "state", "receipts.jsonl");
+    const path = join(tempDir("may-i-"), "state", "receipts.jsonl");
     const sink = fileSink(path);
     for (const line of ['{"n":1}', '{"n":2}']) {
       sink.open();
@@ -79,7 +79,7 @@ describe("fileSink", () => {
   });
 
   it("fails at open, before anything runs, when the path cannot be written", () => {
-    const file = join(mkdtempSync(join(tmpdir(), "may-i-")), "not-a-dir");
+    const file = join(tempDir("may-i-"), "not-a-dir");
     writeFileSync(file, "");
     expect(() => fileSink(join(file, "receipts.jsonl")).open()).toThrow();
   });

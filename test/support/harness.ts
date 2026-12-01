@@ -5,7 +5,10 @@
  * stream that breaks an invariant fails, whatever that test set out to check.
  */
 
-import { afterEach } from "bun:test";
+import { afterAll, afterEach } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { type Config, DEFAULT_CONFIG } from "../../src/config.js";
 import { createEmitter, type GateEvent } from "../../src/events.js";
 import type { Capture, Clock, GateDeps, Spawn } from "../../src/gate.js";
@@ -24,6 +27,20 @@ export const PROD_TOKEN = "prod-sa-token-from-the-keychain";
 
 /** Each harness's stream during the current test, and the values none may hold. */
 const ledger = { streams: [] as GateEvent[][], secrets: new Set<string>([PROD_TOKEN]) };
+
+/** Every folder tempDir made in this run; all of them go once the tests finish. */
+const scratch: string[] = [];
+
+/** A fresh folder under the system temp dir, deleted after the run. */
+export function tempDir(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  scratch.push(dir);
+  return dir;
+}
+
+afterAll(() => {
+  for (const dir of scratch.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
 
 afterEach(() => {
   const trips = ledger.streams.flatMap((events) => scan(events, [...ledger.secrets]));
