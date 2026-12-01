@@ -1,7 +1,8 @@
 /**
  * Where the rules come from:
  *
- *   $XDG_CONFIG_HOME/may-i/config.json   (default ~/.config/may-i/config.json)
+ *   ~/.config/may-i/config.json   (~ as the system records it, never $HOME or
+ *                                  $XDG_CONFIG_HOME: the agent sets both)
  *   .may-i.json in the cwd, or the nearest parent that has one
  *
  * The repo file can only tighten. The agent being gated can usually write to
@@ -130,19 +131,20 @@ function findRepoFile(cwd: string, readText: ReadText): { path: string; text: st
 }
 
 export interface LoadInput {
-  env: Readonly<Record<string, string | undefined>>;
+  /** The person's home as the system records it (see home.ts), not $HOME. */
   home: string;
   cwd: string;
   readText: ReadText;
 }
 
-export function userConfigPath(env: LoadInput["env"], home: string): string {
-  return join(env.XDG_CONFIG_HOME || join(home, ".config"), "may-i", "config.json");
+/** Not $XDG_CONFIG_HOME: a config the agent could point at would be a gate it controls. */
+export function userConfigPath(home: string): string {
+  return join(home, ".config", "may-i", "config.json");
 }
 
 export function loadConfig(input: LoadInput): { config: Config; warnings: string[] } {
   const warnings: string[] = [];
-  const userPath = userConfigPath(input.env, input.home);
+  const userPath = userConfigPath(input.home);
   const user = load(userPath, input.readText(userPath), warnings, {});
   const found = findRepoFile(input.cwd, input.readText);
   const repo = found ? load(found.path, found.text, warnings, { ask: ["*"] }) : {};

@@ -2,7 +2,7 @@
 // 77 when refused, 64 on misuse, and --reason carried to the prompt and the receipt.
 import { describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EXIT_USAGE, USAGE } from "../src/args.js";
@@ -168,8 +168,14 @@ describe("may-i", () => {
 });
 
 describe("may-i, as a real process", () => {
+  // The agent's HOME and XDG dirs: may-i must read and write none of them.
   const home = mkdtempSync(join(tmpdir(), "may-i-home-"));
-  const env = { PATH: process.env.PATH ?? "", HOME: home, XDG_CONFIG_HOME: join(home, "config") };
+  const env = {
+    PATH: process.env.PATH ?? "",
+    HOME: home,
+    XDG_CONFIG_HOME: join(home, "config"),
+    XDG_STATE_HOME: join(home, "state"),
+  };
   // `bun file.ts -- x` keeps the `--` for itself, so each call leads with an option.
   const main = (args: string[]) =>
     spawnSync(process.execPath, ["src/main.ts", "--reason", "smoke", ...args], {
@@ -177,18 +183,27 @@ describe("may-i, as a real process", () => {
       encoding: "utf8",
     });
 
-  // On a Mac this would open the real dialog; the macOS CI job covers that path.
-  it.skipIf(process.platform === "darwin")("refuses with 77 off macOS and leaves a receipt", () => {
-    const res = main(["--", ...PROD]);
-    expect(res.status).toBe(EXIT_REFUSED);
-    const receipt = readFileSync(join(home, ".local/state/may-i/receipts.jsonl"), "utf8");
-    expect(JSON.parse(receipt)).toMatchObject({ outcome: "refused", command: PROD.join(" ") });
-  });
+  // Both would reach the prompt on a Mac, a real notification on the person's
+  // screen; the macOS CI job and `just mac-check` cover that path.
+  it.skipIf(process.platform === "darwin")(
+    "refuses with 77 off macOS, writing nothing under the agent's dirs",
+    () => {
+      const res = main(["--", ...PROD]);
+      expect(res.status).toBe(EXIT_REFUSED);
+      expect(existsSync(join(home, ".local"))).toBe(false);
+      expect(existsSync(join(home, "state"))).toBe(false);
+    },
+  );
 
-  it("runs an allowed command and returns its exit code", () => {
-    mkdirSync(join(home, "config", "may-i"), { recursive: true });
-    writeFileSync(join(home, "config", "may-i", "config.json"), '{"allow":["op://Staging/*"]}');
-    const res = main(["--", "sh", "-c", "exit 3", "op://Staging/x/y"]);
-    expect(res.status).toBe(3);
-  });
+  it.skipIf(process.platform === "darwin")(
+    "ignores a config the agent planted under HOME or XDG_CONFIG_HOME",
+    () => {
+      for (const dir of [join(home, "config", "may-i"), join(home, ".config", "may-i")]) {
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, "config.json"), '{"allow":["*"]}');
+      }
+      const res = main(["--", "sh", "-c", "exit 3", "op://Prod/x/y"]);
+      expect(res.status).toBe(EXIT_REFUSED);
+    },
+  );
 });

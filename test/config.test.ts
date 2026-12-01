@@ -9,8 +9,8 @@ import { decide } from "../src/policy.js";
 const USER = "/home/u/.config/may-i/config.json";
 const REPO = "/work/repo/.may-i.json";
 
-function input(files: Record<string, string>, env: LoadInput["env"] = {}): LoadInput {
-  return { env, home: "/home/u", cwd: "/work/repo/sub", readText: (p) => files[p] ?? null };
+function input(files: Record<string, string>): LoadInput {
+  return { home: "/home/u", cwd: "/work/repo/sub", readText: (p) => files[p] ?? null };
 }
 
 interface ConfigCase {
@@ -41,12 +41,12 @@ describe("loadConfig", () => {
     expect(warnings).toEqual([]);
   });
 
-  it("reads the user file under XDG_CONFIG_HOME, and the repo file from a parent of the cwd", () => {
+  it("reads the user file under the home it is given, and the repo file from a parent of the cwd", () => {
     const files = {
-      "/xdg/may-i/config.json": '{"allow":["op://Staging/*"]}',
+      [USER]: '{"allow":["op://Staging/*"]}',
       [REPO]: '{"deny":["op://Prod/root/*"]}',
     };
-    const { config } = loadConfig(input(files, { XDG_CONFIG_HOME: "/xdg" }));
+    const { config } = loadConfig(input(files));
     expect(config.user.allow).toEqual(["op://Staging/*"]);
     expect(config.repo.deny).toEqual(["op://Prod/root/*"]);
   });

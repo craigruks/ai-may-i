@@ -24,6 +24,7 @@ export interface CliDeps {
   argv: readonly string[];
   env: Readonly<Record<string, string | undefined>>;
   cwd: string;
+  /** The person's home as the system records it (see home.ts), never $HOME. */
   home: string;
   platform: string;
   readText: ReadText;
@@ -64,7 +65,7 @@ function runCommand(parsed: Extract<ReturnType<typeof parseArgs>, { kind: "run" 
   const { config, warnings } = loadConfig(deps);
   for (const w of warnings) deps.stderr(`may-i: ${w}`);
   const events = createEmitter();
-  const sink = deps.sinkFor(receiptsPath(deps.env, deps.home));
+  const sink = deps.sinkFor(receiptsPath(deps.home));
   events.subscribe(reporting("the receipt", receiptWriter(sink), deps));
   if (deps.platform === "darwin") {
     events.subscribe(reporting("the system log", systemLogWriter(loggerLog(deps.shell)), deps));
@@ -103,7 +104,7 @@ function showLog(parsed: Extract<ReturnType<typeof parseArgs>, { kind: "log" }>,
     deps.stderr(`may-i: ${since}`);
     return EXIT_USAGE;
   }
-  const path = receiptsPath(deps.env, deps.home);
+  const path = receiptsPath(deps.home);
   const { receipts, unreadable } = parseReceipts(deps.readText(path) ?? "");
   for (const line of formatLog(receipts, { agent: parsed.agent, since })) deps.stdout(line);
   if (unreadable > 0) deps.stderr(`may-i: ${unreadable} line(s) in ${path} are not receipts`);
@@ -111,7 +112,7 @@ function showLog(parsed: Extract<ReturnType<typeof parseArgs>, { kind: "log" }>,
 }
 
 function runVerify(deps: CliDeps): number {
-  const path = receiptsPath(deps.env, deps.home);
+  const path = receiptsPath(deps.home);
   const { receipts, unreadable } = parseReceipts(deps.readText(path) ?? "");
   const findings = verify(receipts);
   for (const f of findings) deps.stdout(`${f.id}: ${f.problem}`);
@@ -122,7 +123,7 @@ function runVerify(deps: CliDeps): number {
 }
 
 function runDoctor(deps: CliDeps): number {
-  const receipts = receiptsPath(deps.env, deps.home);
+  const receipts = receiptsPath(deps.home);
   const canWrite = (path: string) => {
     try {
       deps.sinkFor(path).open();

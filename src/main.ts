@@ -4,11 +4,12 @@
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { constants, homedir } from "node:os";
+import { constants } from "node:os";
 import { runCli } from "./cli.js";
 import { systemShell } from "./dialog.js";
 import { failClosed } from "./fail-closed.js";
-import type { Spawn } from "./gate.js";
+import { EXIT_REFUSED, type Spawn } from "./gate.js";
+import { personHome } from "./home.js";
 import { systemRunner } from "./observers.js";
 import { fileSink } from "./receipts.js";
 
@@ -33,13 +34,20 @@ const spawn: Spawn = (argv, env) => {
   return signal === undefined ? 1 : 128 + signal;
 };
 
+const home = personHome(process.platform, process.getuid?.(), systemShell);
+
 const code = failClosed(
-  () =>
-    runCli({
+  () => {
+    // No home, no config and no receipts: refuse rather than read the agent's.
+    if (home === null) {
+      console.error("may-i: refused: could not read your home from the system");
+      return EXIT_REFUSED;
+    }
+    return runCli({
       argv: process.argv.slice(2),
       env: process.env,
       cwd: process.cwd(),
-      home: homedir(),
+      home,
       platform: process.platform,
       readText,
       shell: systemShell,
@@ -50,7 +58,8 @@ const code = failClosed(
       newId: randomUUID,
       stdout: (line) => console.log(line),
       stderr: (line) => console.error(line),
-    }),
+    });
+  },
   (line) => console.error(line),
 );
 process.exit(code);

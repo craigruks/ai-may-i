@@ -5,6 +5,15 @@ minor version can change behaviour.
 
 ## [Unreleased]
 
+### Security
+
+- The config and the receipts are found under your home as the system records it
+  (`id -P` on macOS, `getent passwd` on Linux), never from an environment variable.
+  The agent being gated sets `$HOME`, `$XDG_CONFIG_HOME` and `$XDG_STATE_HOME`, so
+  before this it could load a config of its own, `allow: ["*"]` included, or move its
+  receipts. Bun's `os.userInfo()` reads `$HOME`, so may-i asks the system directly. If
+  the lookup fails, may-i refuses.
+
 ### Added
 
 - `examples/check-env-files.ts`: holds each recipe's env file to the secrets its script
@@ -15,6 +24,8 @@ minor version can change behaviour.
 
 - The README is shorter. The option, command and exit-code tables moved to the docs site's
   command-line page, and configuration, task runners, the hook and receipts link to theirs.
+- `XDG_CONFIG_HOME` and `XDG_STATE_HOME` no longer move the config or the receipts.
+  `userConfigPath` and `receiptsPath` take only the home, and `LoadInput` has no `env`.
 
 ## 0.1.0 (2026-11-09)
 

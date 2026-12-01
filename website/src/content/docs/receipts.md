@@ -7,8 +7,8 @@ sidebar:
 
 ## The receipts file
 
-may-i writes one JSON line per request to `~/.local/state/may-i/receipts.jsonl`
-(`$XDG_STATE_HOME/may-i/receipts.jsonl` when set). The file is mode 600, in a directory of
+may-i writes one JSON line per request to `~/.local/state/may-i/receipts.jsonl`, `~`
+being your home as the system records it, never an environment variable. The file is mode 600, in a directory of
 mode 700, since a receipt says what was reached and by whom.
 
 may-i opens the file before the command starts. If it cannot, it refuses, so no command

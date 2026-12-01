@@ -53,13 +53,10 @@ export interface Run {
   receipt: Receipt | undefined;
 }
 
-/** may-i in-process, with only PATH from the real environment: no token, no real config. */
+/** may-i in-process, with only PATH from the real environment and `tmp` as home:
+ *  no token, and no real config or receipts. */
 export function mayI(argv: string[], tmp: string): Run {
-  const env = {
-    PATH: process.env.PATH ?? "/usr/bin:/bin",
-    XDG_CONFIG_HOME: join(tmp, "config"),
-    XDG_STATE_HOME: join(tmp, "state"),
-  };
+  const env = { PATH: process.env.PATH ?? "/usr/bin:/bin" };
   const out: string[] = [];
   const say = (line: string) => {
     out.push(line);
@@ -87,7 +84,7 @@ export function mayI(argv: string[], tmp: string): Run {
     stdout: say,
     stderr: say,
   });
-  const path = receiptsPath(env, tmp);
+  const path = receiptsPath(tmp);
   const text = (() => {
     try {
       return readFileSync(path, "utf8");

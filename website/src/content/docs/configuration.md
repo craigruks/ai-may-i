@@ -9,7 +9,7 @@ sidebar:
 
 | File | Who writes it | What it can do |
 | --- | --- | --- |
-| `~/.config/may-i/config.json` (`$XDG_CONFIG_HOME/may-i/config.json` when set) | you | everything |
+| `~/.config/may-i/config.json`, `~` being your home as the system records it, never an environment variable | you | everything |
 | `.may-i.json` in the working directory, or its nearest parent that has one | the repo | tighten only |
 
 The agent you gate can usually write to the repo it works in. A repo file that could

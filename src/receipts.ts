@@ -80,8 +80,9 @@ export function receiptWriter(sink: ReceiptSink): Subscriber {
   };
 }
 
-export function receiptsPath(env: Readonly<Record<string, string | undefined>>, home: string) {
-  return join(env.XDG_STATE_HOME || join(home, ".local", "state"), "may-i", "receipts.jsonl");
+/** Not $XDG_STATE_HOME: the agent would choose where its own record goes. */
+export function receiptsPath(home: string) {
+  return join(home, ".local", "state", "may-i", "receipts.jsonl");
 }
 
 /** Owner-only, since a receipt says what was reached and by whom. */

@@ -60,7 +60,6 @@ describe("observers in config", () => {
   const USER = "/home/u/.config/may-i/config.json";
   const REPO = "/work/repo/.may-i.json";
   const input = (files: Record<string, string>): LoadInput => ({
-    env: {},
     home: "/home/u",
     cwd: "/work/repo",
     readText: (p) => files[p] ?? null,
