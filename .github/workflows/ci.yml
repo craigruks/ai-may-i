@@ -51,4 +51,8 @@ jobs:
           code=$?
           set -e
           test "$code" -eq 77
-          grep -q '"outcome":"refused"' "$HOME/.local/state/may-i/receipts.jsonl"
+          # HOME is a temp dir here, and may-i must ignore it: the receipt goes under the
+          # home the system records, and nothing goes under $HOME.
+          home="$(getent passwd "$(id -u)" | cut -d: -f6)"
+          grep -q '"outcome":"refused"' "$home/.local/state/may-i/receipts.jsonl"
+          test ! -e "$HOME/.local"
