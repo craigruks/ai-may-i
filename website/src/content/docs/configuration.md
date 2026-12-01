@@ -27,6 +27,9 @@ The agent you gate can usually write to the repo it works in. A repo file that c
 | `scanFiles` | paths, relative to the working directory | ignored, with a warning | Files read on every run, whether or not the command mentions them. A missing one is skipped. |
 | `fileFlags` | flags | ignored, with a warning | Flags whose value is a file of references. They add to `--env-file` and `--path`. |
 | `observers` | a list of `{ "on": [...], "run": [...] }` | ignored, with a warning | Your commands, run on events. See [Observers](#observers). |
+| `asUser` | patterns | ignored, with a warning | Ask, then run as you: no token, so 1Password asks for your Touch ID, and may-i signs out after. See [Run as you](/ai-may-i/guides/run-as-you/). |
+| `opPath` | an absolute path | ignored, with a warning | Where `op` is, for that sign-out. Required with `asUser`. |
+| `describe` | `{ "<program>": ["/abs/program", <args>] }` | ignored, with a warning | A program that names the references a command will reach. See [Run as you](/ai-may-i/guides/run-as-you/). |
 
 An example with every key:
 

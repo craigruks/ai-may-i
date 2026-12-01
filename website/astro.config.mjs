@@ -36,7 +36,7 @@ export default defineConfig({
         },
         {
           label: "Guides",
-          items: ["guides/service-accounts", "guides/scope-each-command"],
+          items: ["guides/service-accounts", "guides/scope-each-command", "guides/run-as-you"],
         },
         {
           label: "Reference",

@@ -23,7 +23,8 @@ just mac-check                   # on a Mac, by hand
 ## Rules the code cannot check
 
 - Fail closed. A new way for a request to end refuses, unless it is the allow tier or an
-  Approve. Add it to `spec/lifecycle.json` with its exact event sequence.
+  Approve. Add it to `spec/lifecycle.json` with its exact event sequence (or to
+  `spec/as-user.json` when it needs `asUser` or `describe`).
 - Change behaviour in `spec/` first, then the code. v0.2 (Rust) must pass the same files.
 - Call each macOS helper by absolute path (`/usr/bin/osascript`, `/usr/bin/security`,
   `/usr/bin/logger`). The agent being gated sets PATH. `alerter` is the one exception,

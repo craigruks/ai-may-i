@@ -172,6 +172,7 @@ and CI: [the guide](https://craigruks.github.io/ai-may-i/guides/scope-each-comma
 - [The Claude Code hook](https://craigruks.github.io/ai-may-i/claude-code-hook/): `may-i-hook` blocks, or wraps, any Bash call that runs `op` without may-i.
 - [Receipts](https://craigruks.github.io/ai-may-i/receipts/): one JSON line per request, `may-i log` and `may-i verify`.
 - [Service accounts](https://craigruks.github.io/ai-may-i/guides/service-accounts/): staging in the environment, prod in Keychain.
+- [Run as you](https://craigruks.github.io/ai-may-i/guides/run-as-you/): Touch ID instead of a token for the vaults you name, and describers for programs that do not spell out their references.
 
 ## Design principles
 

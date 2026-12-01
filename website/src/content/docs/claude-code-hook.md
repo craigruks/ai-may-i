@@ -9,6 +9,9 @@ sidebar:
 `varlock` without `may-i` in front, the hook blocks it, or rewrites it with `--wrap`. Every
 other call passes untouched, and Claude Code's own permission flow goes on as usual.
 
+A program named in your config's `describe` is gated the same way, whatever its
+subcommand, and only on its own: inside a longer line, the hook asks for it by itself.
+
 ## Install
 
 `just install` puts `may-i-hook` next to `may-i`. Add it to `~/.claude/settings.json`, or to
