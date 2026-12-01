@@ -68,6 +68,13 @@ export function personEnv(env: Env, options: PersonEnvOptions): Env {
   return out;
 }
 
+/** Only what op itself needs, and no OP_ACCOUNT: op refuses `signout --all`
+ *  next to an account, and the variable counts as one. */
+export function signoutEnv(env: Env, options: PersonEnvOptions): Env {
+  const { OP_ACCOUNT: _, ...rest } = personEnv(env, { ...options, program: undefined });
+  return rest;
+}
+
 /** A described program named anywhere but first (`env mytool`, `bash -c '… mytool'`)
  *  would skip its describer and run from the agent's PATH. Splitting on shell
  *  punctuation is crude and errs strict: a false match refuses. */

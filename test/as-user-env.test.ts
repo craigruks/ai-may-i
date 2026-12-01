@@ -56,7 +56,9 @@ describe("the environment of a run as you", () => {
     });
     const [describer, signout] = calls;
     expect(describer?.env).toEqual({ ...PERSON_ENV, MYTOOL_ROOT: "/Volumes/hdd/mytool" });
-    expect(signout?.env).toEqual(PERSON_ENV);
+    // op refuses --all next to an account, and OP_ACCOUNT counts as one.
+    const { OP_ACCOUNT: _, ...withoutAccount } = PERSON_ENV;
+    expect(signout?.env).toEqual(withoutAccount);
   });
 
   it("gives a plain op command the allowlist too, so a PATH shim cannot stand in for op", () => {

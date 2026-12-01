@@ -16,6 +16,7 @@ import {
   describedInside,
   personEnv,
   signoutArgv,
+  signoutEnv,
 } from "./describe.js";
 import {
   ANSWER_RUNS,
@@ -287,8 +288,7 @@ function execute(command: readonly string[], granted: Granted, deps: GateDeps, s
   const code = deps.spawn(command, env, { shield: asPerson });
   const { opPath } = deps.config;
   if (asPerson && opPath !== null && deps.capture) {
-    // The sign-out gets no program's settings: only what op itself needs.
-    const out = deps.capture(signoutArgv(opPath), personEnv(deps.env, personOf(deps)));
+    const out = deps.capture(signoutArgv(opPath), signoutEnv(deps.env, personOf(deps)));
     const ok = out.code === 0;
     const how = out.code === null ? "was killed" : `exited ${out.code}`;
     s.emit({ type: "signed-out", ok, detail: ok ? null : `op signout ${how}` });
