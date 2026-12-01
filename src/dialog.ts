@@ -28,6 +28,10 @@ export const systemShell: MacShell = {
  *  that prints "button returned:Approve" would approve itself. */
 export const OSASCRIPT = "/usr/bin/osascript";
 export const TITLE = "may-i: approve production access";
+export const AS_YOU_TITLE = "may-i: approve 1Password access as you";
+
+/** A run as the person reaches no production token, so its title must not say it does. */
+export const titleFor = (q: Question): string => (q.runsAs === "you" ? AS_YOU_TITLE : TITLE);
 
 /** Headroom over the dialog's own timeout, so the dialog gives up (and says
  *  so) before the helper is killed (which would only say it failed). */
@@ -41,7 +45,7 @@ export const HELPER_GRACE_MS = 15_000;
 export function dialogScript(q: Question): string {
   return [
     `display dialog ${appleScriptString(renderQuestion(q))}`,
-    `with title ${appleScriptString(TITLE)}`,
+    `with title ${appleScriptString(titleFor(q))}`,
     'buttons {"Deny", "Approve"}',
     "with icon caution",
     `giving up after ${q.timeoutSeconds}`,

@@ -8,7 +8,7 @@ import { loadConfig } from "./config.js";
 import type { MacShell } from "./dialog.js";
 import { doctor } from "./doctor.js";
 import { createEmitter, type Subscriber } from "./events.js";
-import { type Clock, EXIT_REFUSED, gate, type Spawn } from "./gate.js";
+import { type Capture, type Clock, EXIT_REFUSED, gate, type Spawn } from "./gate.js";
 import { keychainToken } from "./keychain.js";
 import { formatLog, parseSince } from "./log.js";
 import { macPrompt } from "./notify.js";
@@ -24,13 +24,15 @@ export interface CliDeps {
   argv: readonly string[];
   env: Readonly<Record<string, string | undefined>>;
   cwd: string;
-  /** The person's home as the system records it (see home.ts), never $HOME. */
+  /** The person's home from the user database (os.userInfo), never $HOME. */
   home: string;
   platform: string;
   readText: ReadText;
   /** Every macOS helper (osascript, alerter, security, logger) runs through this. */
   shell: MacShell;
   spawn: Spawn;
+  /** Runs a describer, and `op signout` after a run as the person. */
+  capture?: Capture;
   runObserver: Runner;
   sinkFor: (path: string) => ReceiptSink;
   clock: Clock;
@@ -90,6 +92,8 @@ function runCommand(parsed: Extract<ReturnType<typeof parseArgs>, { kind: "run" 
       prompt: promptFor(deps),
       token: keychainToken(deps.shell),
       spawn: deps.spawn,
+      ...(deps.capture ? { capture: deps.capture } : {}),
+      home: deps.home,
       events,
       clock: deps.clock,
       newId: deps.newId,

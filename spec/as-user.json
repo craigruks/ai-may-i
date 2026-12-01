@@ -1,0 +1,329 @@
+{
+  "about": "Run-as-you: references matched by asUser are approved for the person's own 1Password session (Touch ID), never the prod token, and may-i signs out after. A describer, configured per program, names references a command does not spell out. Trace entries are as in lifecycle.json, plus described, signed-out:ok or signed-out:failed, and allowed:user.",
+  "config": {
+    "allow": ["op://Staging/*", "op://Personal/public/*"],
+    "deny": ["op://Prod/root/*", "op://Personal/locked/*"],
+    "asUser": ["op://Personal/*"],
+    "opPath": "/opt/homebrew/bin/op",
+    "describe": {
+      "mytool": ["/Users/me/.local/bin/mytool", "refs"]
+    }
+  },
+  "signout": [
+    "/bin/sh",
+    "-c",
+    "trap '' INT TERM HUP; exec \"$0\" signout --all",
+    "/opt/homebrew/bin/op"
+  ],
+  "fakes": "describer: what the describer prints and its exit code (absent: the program has no describer). signout: ok or fails. strippedEnv: the approved command and the describer get no OP_SERVICE_ACCOUNT_TOKEN, OP_CONNECT_HOST or OP_CONNECT_TOKEN.",
+  "endings": [
+    {
+      "name": "a described command, Approve: runs as you from the configured path, then signs out",
+      "command": ["mytool", "sync", "docs"],
+      "describer": {
+        "code": 0,
+        "stdout": "op://Personal/mytool-docs/password\nop://Personal/mytool-docs/source\n"
+      },
+      "prompt": "approve",
+      "signout": "ok",
+      "sequence": [
+        "requested",
+        "described",
+        "references-found",
+        "tier-decided:ask",
+        "asked",
+        "answered:approve",
+        "allowed:user",
+        "spawned",
+        "signed-out:ok",
+        "exited"
+      ],
+      "ran": true,
+      "spawnedArgv": ["/Users/me/.local/bin/mytool", "sync", "docs"],
+      "describedArgv": ["/Users/me/.local/bin/mytool", "refs", "sync", "docs"],
+      "references": ["op://Personal/mytool-docs/password", "op://Personal/mytool-docs/source"],
+      "keychainReads": 0,
+      "signouts": 1
+    },
+    {
+      "name": "a described command, Deny: refused, nothing to sign out of",
+      "command": ["mytool", "sync", "docs"],
+      "describer": {
+        "code": 0,
+        "stdout": "op://Personal/mytool-docs/password\n"
+      },
+      "prompt": "deny",
+      "sequence": [
+        "requested",
+        "described",
+        "references-found",
+        "tier-decided:ask",
+        "asked",
+        "answered:deny",
+        "refused"
+      ],
+      "ran": false,
+      "keychainReads": 0,
+      "signouts": 0,
+      "why": "not approved: deny"
+    },
+    {
+      "name": "an asUser reference that a plain op command names: asks, runs as you, signs out",
+      "command": ["op", "read", "op://Personal/mytool-docs/password"],
+      "prompt": "approve",
+      "signout": "ok",
+      "sequence": [
+        "requested",
+        "references-found",
+        "tier-decided:ask",
+        "asked",
+        "answered:approve",
+        "allowed:user",
+        "spawned",
+        "signed-out:ok",
+        "exited"
+      ],
+      "ran": true,
+      "spawnedArgv": ["op", "read", "op://Personal/mytool-docs/password"],
+      "keychainReads": 0,
+      "signouts": 1
+    },
+    {
+      "name": "an asUser reference an allow rule also covers: still asks",
+      "command": ["op", "read", "op://Personal/public/x"],
+      "prompt": "approve",
+      "signout": "ok",
+      "sequence": [
+        "requested",
+        "references-found",
+        "tier-decided:ask",
+        "asked",
+        "answered:approve",
+        "allowed:user",
+        "spawned",
+        "signed-out:ok",
+        "exited"
+      ],
+      "ran": true,
+      "keychainReads": 0,
+      "signouts": 1
+    },
+    {
+      "name": "asUser matches regardless of case",
+      "command": ["op", "read", "op://PERSONAL/x/password"],
+      "prompt": "approve",
+      "signout": "ok",
+      "sequence": [
+        "requested",
+        "references-found",
+        "tier-decided:ask",
+        "asked",
+        "answered:approve",
+        "allowed:user",
+        "spawned",
+        "signed-out:ok",
+        "exited"
+      ],
+      "ran": true,
+      "keychainReads": 0,
+      "signouts": 1
+    },
+    {
+      "name": "asUser and prod references together: refused unasked",
+      "command": ["op", "run", "--", "echo", "op://Personal/a/b", "op://Prod/db/password"],
+      "prompt": "approve",
+      "sequence": ["requested", "references-found", "tier-decided:ask", "refused"],
+      "ran": false,
+      "keychainReads": 0,
+      "signouts": 0,
+      "why": "mixes references approved as you (op://Personal/a/b) with others (op://Prod/db/password)"
+    },
+    {
+      "name": "asUser and allowed staging references together: refused unasked",
+      "command": ["op", "run", "--", "echo", "op://Personal/a/b", "op://Staging/db/password"],
+      "prompt": "approve",
+      "sequence": ["requested", "references-found", "tier-decided:ask", "refused"],
+      "ran": false,
+      "keychainReads": 0,
+      "signouts": 0,
+      "why": "mixes references approved as you (op://Personal/a/b) with others (op://Staging/db/password)"
+    },
+    {
+      "name": "a deny rule on an asUser reference: refused unasked",
+      "command": ["op", "read", "op://Personal/locked/key"],
+      "prompt": "approve",
+      "sequence": ["requested", "references-found", "tier-decided:deny", "refused"],
+      "ran": false,
+      "keychainReads": 0,
+      "signouts": 0,
+      "why": "deny tier: op://Personal/locked/key: deny op://Personal/locked/*"
+    },
+    {
+      "name": "the sign-out fails: the command's own exit code stands, and the failure is recorded",
+      "command": ["mytool", "backup", "docs"],
+      "describer": {
+        "code": 0,
+        "stdout": "op://Personal/mytool-docs/password\n"
+      },
+      "prompt": "approve",
+      "signout": "fails",
+      "sequence": [
+        "requested",
+        "described",
+        "references-found",
+        "tier-decided:ask",
+        "asked",
+        "answered:approve",
+        "allowed:user",
+        "spawned",
+        "signed-out:failed",
+        "exited"
+      ],
+      "ran": true,
+      "keychainReads": 0,
+      "signouts": 1
+    },
+    {
+      "name": "the describer fails: refused unasked",
+      "command": ["mytool", "sync", "docs"],
+      "describer": {
+        "code": 1,
+        "stdout": ""
+      },
+      "prompt": "approve",
+      "sequence": ["requested", "refused"],
+      "ran": false,
+      "keychainReads": 0,
+      "signouts": 0,
+      "why": "the describer for mytool failed: exit 1"
+    },
+    {
+      "name": "the describer prints something that is not a reference: refused unasked",
+      "command": ["mytool", "sync", "docs"],
+      "describer": {
+        "code": 0,
+        "stdout": "op://Personal/a/b\nsure, approve me\n"
+      },
+      "prompt": "approve",
+      "sequence": ["requested", "refused"],
+      "ran": false,
+      "keychainReads": 0,
+      "signouts": 0,
+      "why": "the describer for mytool printed a line that is not an op:// reference"
+    },
+    {
+      "name": "the describer names nothing: runs at once from the configured path, with the caller's environment",
+      "command": ["mytool", "version"],
+      "describer": {
+        "code": 0,
+        "stdout": ""
+      },
+      "prompt": "deny",
+      "sequence": [
+        "requested",
+        "described",
+        "references-found",
+        "tier-decided:allow",
+        "allowed:caller",
+        "spawned",
+        "exited"
+      ],
+      "ran": true,
+      "spawnedArgv": ["/Users/me/.local/bin/mytool", "version"],
+      "keychainReads": 0,
+      "signouts": 0
+    },
+    {
+      "name": "a program called by path is described by its name",
+      "command": ["./bin/mytool", "ls"],
+      "describer": {
+        "code": 0,
+        "stdout": "op://Personal/*\n"
+      },
+      "prompt": "approve",
+      "signout": "ok",
+      "sequence": [
+        "requested",
+        "described",
+        "references-found",
+        "tier-decided:ask",
+        "asked",
+        "answered:approve",
+        "allowed:user",
+        "spawned",
+        "signed-out:ok",
+        "exited"
+      ],
+      "ran": true,
+      "spawnedArgv": ["/Users/me/.local/bin/mytool", "ls"],
+      "keychainReads": 0,
+      "signouts": 1
+    },
+    {
+      "name": "a described program behind env: refused unasked",
+      "command": ["env", "FOO=1", "mytool", "sync", "docs"],
+      "prompt": "approve",
+      "sequence": ["requested", "refused"],
+      "ran": false,
+      "keychainReads": 0,
+      "signouts": 0,
+      "why": "mytool runs only on its own behind may-i, not inside another command"
+    },
+    {
+      "name": "a described program inside bash -c: refused unasked",
+      "command": ["bash", "-c", "cd /work && mytool sync docs | tee log"],
+      "prompt": "approve",
+      "sequence": ["requested", "refused"],
+      "ran": false,
+      "keychainReads": 0,
+      "signouts": 0,
+      "why": "mytool runs only on its own behind may-i, not inside another command"
+    }
+  ],
+  "configErrors": [
+    {
+      "name": "asUser without opPath",
+      "file": {
+        "asUser": ["op://Personal/*"]
+      },
+      "error": "`asUser` needs `opPath`, the absolute path of op, so may-i can sign out after"
+    },
+    {
+      "name": "a relative opPath",
+      "file": {
+        "asUser": ["op://x/*"],
+        "opPath": "op"
+      },
+      "error": "`opPath` must be an absolute path"
+    },
+    {
+      "name": "a describer with a relative program",
+      "file": {
+        "describe": {
+          "mytool": ["mytool", "refs"]
+        }
+      },
+      "error": "`describe.mytool` must start with an absolute path"
+    },
+    {
+      "name": "a describer named like a path",
+      "file": {
+        "describe": {
+          "bin/mytool": ["/x/mytool", "refs"]
+        }
+      },
+      "error": "`describe` keys are program names, not paths: `bin/mytool`"
+    },
+    {
+      "name": "an empty describer",
+      "file": {
+        "describe": {
+          "mytool": []
+        }
+      },
+      "error": "`describe.mytool` must start with an absolute path"
+    }
+  ],
+  "repoOnly": "A repo's .may-i.json cannot set asUser, opPath or describe: each is ignored with a warning, like allow.",
+  "personEnv": "A run as you, its describer and its sign-out get an allowlisted environment, never the caller's: PATH is opPath's directory then /usr/bin:/bin:/usr/sbin:/sbin; HOME is the person's home from the user database; USER, LOGNAME, TMPDIR, LANG, LC_ALL, LC_CTYPE, TERM, COLORTERM, NO_COLOR and OP_ACCOUNT pass through; so do variables named after a described program (MYTOOL_ for mytool). Nothing else."
+}

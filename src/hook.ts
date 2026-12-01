@@ -28,16 +28,18 @@ export const GATE = "may-i";
  *  `op` subcommand is gated from the day it ships. */
 const HARMLESS = new Set(["--version", "-v", "--help", "-h", "help", "completion"]);
 
-function reachesVault(p: Program): boolean {
+function reachesVault(p: Program, described: readonly string[]): boolean {
   if (p.name === TOO_DEEP) return true;
+  // A described program reaches 1Password by its own account, whatever its subcommand.
+  if (described.includes(p.name)) return true;
   if (p.name !== "op" && p.name !== "varlock") return false;
   const sub = p.words[1];
   return sub === undefined ? p.name === "varlock" : !HARMLESS.has(sub);
 }
 
 /** The programs on this line that reach 1Password without may-i in front. */
-export function ungated(line: string): Program[] {
-  return programsIn(line).filter((p) => reachesVault(p) && !p.behind.includes(GATE));
+export function ungated(line: string, described: readonly string[] = []): Program[] {
+  return programsIn(line).filter((p) => reachesVault(p, described) && !p.behind.includes(GATE));
 }
 
 /** The same command behind the gate. A lone `op …` keeps its shape; anything
@@ -61,10 +63,27 @@ const block = (message: string): HookResult => ({
   stderr: `may-i hook: ${message}`,
 });
 
+const deny = (reason: string): HookResult => ({
+  code: 0,
+  stdout: JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: reason,
+    },
+  }),
+  stderr: "",
+});
+
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-export function hookResponse(input: unknown, mode: HookMode, gate = GATE): HookResult {
+export function hookResponse(
+  input: unknown,
+  mode: HookMode,
+  gate = GATE,
+  described: readonly string[] = [],
+): HookResult {
   if (!isObject(input)) return block("expected a JSON object on stdin");
   if (input.tool_name !== "Bash") return PASS;
   const toolInput = input.tool_input;
@@ -72,12 +91,23 @@ export function hookResponse(input: unknown, mode: HookMode, gate = GATE): HookR
     return block("a Bash call without a tool_input.command string");
   }
   const command = toolInput.command;
+  const found = ungated(command, described);
   // Silence is not approval: the normal permission flow still runs.
-  if (ungated(command).length === 0) return PASS;
+  if (found.length === 0) return PASS;
 
   const session = typeof input.session_id === "string" ? input.session_id : "";
   const id = session.replace(/[^\w-]/g, "").slice(0, 8);
-  const gated = gatedForm(command, id ? `claude-code:${id}` : "claude-code", gate);
+  const agent = id ? `claude-code:${id}` : "claude-code";
+  // may-i describes a program only when it is the command itself; inside a
+  // longer line it would be refused, so ask for it on its own in either mode.
+  const inner = found.find((p) => described.includes(p.name));
+  const alone = inner && `${gate} --agent ${agent} -- ${inner.words.join(" ")}`;
+  if (inner && alone && gatedForm(command, agent, gate) !== alone) {
+    return deny(
+      `${inner.name} goes through may-i only on its own, so this did not run. Run it by itself:\n${alone}`,
+    );
+  }
+  const gated = gatedForm(command, agent, gate);
   // `allow` with the rewritten input: may-i asks the person itself for the ask
   // tier, and Claude Code still applies its own deny and ask rules on top.
   const output =
@@ -110,7 +140,11 @@ export function parseHookArgs(argv: readonly string[]): { mode: HookMode; gate: 
   return { mode, gate };
 }
 
-export function runHook(argv: readonly string[], stdin: string): HookResult {
+export function runHook(
+  argv: readonly string[],
+  stdin: string,
+  described: readonly string[] = [],
+): HookResult {
   const args = parseHookArgs(argv);
   if (typeof args === "string") return block(args);
   let input: unknown;
@@ -119,5 +153,5 @@ export function runHook(argv: readonly string[], stdin: string): HookResult {
   } catch (err) {
     return block(`unreadable input (${err instanceof Error ? err.message : String(err)})`);
   }
-  return hookResponse(input, args.mode, args.gate);
+  return hookResponse(input, args.mode, args.gate, described);
 }

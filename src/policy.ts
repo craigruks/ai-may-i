@@ -53,7 +53,35 @@ export interface Decision {
   why: string;
 }
 
-export function decide(found: Found, rules: Rules): Decision {
+export interface DecideOptions {
+  /** Patterns approved as the person; a reference they cover always asks. */
+  asUser?: readonly string[];
+  /** The program whose describer named the references, when one did. */
+  describedBy?: string | null;
+}
+
+/** The references an asUser pattern covers. Regardless of case: matching more only
+ *  moves a reference to the person's own Touch ID, never to the prod token. */
+export function asUserReferences(refs: readonly string[], patterns: readonly string[]): string[] {
+  return refs.filter((ref) => patterns.some((p) => matches(p, ref, true)));
+}
+
+export function decide(found: Found, rules: Rules, options: DecideOptions = {}): Decision {
+  // The describer is the person's own configured program: when it names nothing,
+  // the command reaches nothing it knows of, and asking would only teach Approve.
+  if (found.references.length === 0 && found.unreadable.length === 0 && options.describedBy) {
+    return { tier: "allow", why: `the describer for ${options.describedBy} names no reference` };
+  }
+  const decision = decideByRules(found, rules);
+  // Run-as-you never runs unasked: an allow rule cannot skip the person's approval.
+  const mine = asUserReferences(found.references, options.asUser ?? []);
+  if (mine[0] !== undefined && decision.tier === "allow") {
+    return { tier: "ask", why: `${mine[0]}: approved as you` };
+  }
+  return decision;
+}
+
+function decideByRules(found: Found, rules: Rules): Decision {
   // Finding nothing is not evidence that it reaches nothing: `varlock run` with
   // no readable schema still opens the vault.
   if (found.references.length === 0) {

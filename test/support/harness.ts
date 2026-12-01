@@ -8,7 +8,7 @@
 import { afterEach } from "bun:test";
 import { type Config, DEFAULT_CONFIG } from "../../src/config.js";
 import { createEmitter, type GateEvent } from "../../src/events.js";
-import type { Clock, GateDeps, Spawn } from "../../src/gate.js";
+import type { Capture, Clock, GateDeps, Spawn } from "../../src/gate.js";
 import type { TokenRead, TokenSource } from "../../src/keychain.js";
 import type { Prompt, PromptAnswer, Question } from "../../src/prompt.js";
 import { scan } from "../../src/tripwires.js";
@@ -65,16 +65,25 @@ export function fakeKeychain(
 export interface Harness {
   deps: GateDeps;
   events: GateEvent[];
-  spawned: { argv: readonly string[]; env: Readonly<Record<string, string | undefined>> }[];
+  spawned: {
+    argv: readonly string[];
+    env: Readonly<Record<string, string | undefined>>;
+    /** Present only when set, so a plain run records just argv and env. */
+    shield?: boolean;
+  }[];
   types(): string[];
 }
 
 export function harness(over: Partial<GateDeps> & { code?: number } = {}): Harness {
   const events: GateEvent[] = [];
   const spawned: Harness["spawned"] = [];
-  const spawn: Spawn = (argv, env) => {
-    spawned.push({ argv, env });
+  const spawn: Spawn = (argv, env, options) => {
+    spawned.push({ argv, env, ...(options?.shield ? { shield: true } : {}) });
     return over.code ?? 0;
+  };
+  // No describer and no sign-out unless a test configures them: a call here is a bug.
+  const capture: Capture = (argv) => {
+    throw new Error(`unexpected helper run: ${argv.join(" ")}`);
   };
   const emitter = createEmitter();
   emitter.subscribe((e) => events.push(e));
@@ -91,6 +100,7 @@ export function harness(over: Partial<GateDeps> & { code?: number } = {}): Harne
       prompt: fakePrompt(),
       token: fakeKeychain(),
       spawn,
+      capture,
       events: emitter,
       clock,
       newId: () => `r${++requests}`,

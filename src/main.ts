@@ -8,7 +8,7 @@ import { constants } from "node:os";
 import { runCli } from "./cli.js";
 import { systemShell } from "./dialog.js";
 import { failClosed } from "./fail-closed.js";
-import { EXIT_REFUSED, type Spawn } from "./gate.js";
+import { type Capture, EXIT_REFUSED, type Spawn } from "./gate.js";
 import { personHome } from "./home.js";
 import { systemRunner } from "./observers.js";
 import { fileSink } from "./receipts.js";
@@ -21,8 +21,15 @@ const readText = (path: string): string | null => {
   }
 };
 
-const spawn: Spawn = (argv, env) => {
+const SHIELDED = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+const ignore = () => {};
+
+const spawn: Spawn = (argv, env, options) => {
   const [bin = "", ...args] = argv;
+  // The command shares this terminal, so it still gets the signal; may-i only
+  // outlives it to do what must follow (sign out, record the exit). Never
+  // removed: after a shielded run, may-i only signs out, records and exits.
+  if (options?.shield) for (const s of SHIELDED) process.on(s, ignore);
   const res = spawnSync(bin, args, { stdio: "inherit", env: { ...env } });
   if (res.error) {
     console.error(`may-i: could not start ${bin}: ${res.error.message}`);
@@ -32,6 +39,19 @@ const spawn: Spawn = (argv, env) => {
   // Killed by a signal: report it the way a shell would, 128 + its number.
   const signal = res.signal ? constants.signals[res.signal] : undefined;
   return signal === undefined ? 1 : 128 + signal;
+};
+
+/** A describer or `op signout`: stdout captured, stderr shown, never longer than 30s. */
+const capture: Capture = (argv, env) => {
+  const [bin = "", ...args] = argv;
+  const res = spawnSync(bin, args, {
+    env: { ...env },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"],
+    timeout: 30_000,
+  });
+  if (res.error) return { code: null, stdout: "" };
+  return { code: res.status, stdout: res.stdout ?? "" };
 };
 
 const home = personHome(process.platform, process.getuid?.(), systemShell);
@@ -52,6 +72,7 @@ const code = failClosed(
       readText,
       shell: systemShell,
       spawn,
+      capture,
       runObserver: systemRunner,
       sinkFor: fileSink,
       clock: { now: () => new Date() },

@@ -22,11 +22,14 @@ export const ANSWER_RUNS: Readonly<Record<Answer, boolean>> = {
   error: false,
 };
 
-/** The child runs with its caller's own environment, or with the prod token from Keychain. */
-export type Credentials = "caller" | "keychain";
+/** The child runs with its caller's own environment, with the prod token from Keychain,
+ *  or as the person: every token removed, so 1Password asks for their Touch ID. */
+export type Credentials = "caller" | "keychain" | "user";
 
 export type EventBody =
   | { type: "requested"; agent: string; command: string; reason: string | null; cwd: string }
+  // The program's configured describer named what it reaches. `program` is the path that runs.
+  | { type: "described"; program: string; references: readonly string[] }
   | { type: "references-found"; references: readonly string[]; unreadable: readonly string[] }
   // `userTier` is what the user's own config decides alone. A repo file may raise it, never lower it.
   | { type: "tier-decided"; tier: Tier; userTier: Tier; why: string }
@@ -36,6 +39,8 @@ export type EventBody =
   | { type: "refused"; why: string }
   | { type: "spawned"; program: string }
   | { type: "exited"; code: number }
+  // After a run as the person: `op signout --all`, so their session ends with the command.
+  | { type: "signed-out"; ok: boolean; detail: string | null }
   // One of the user's observers failed. Recorded, and changes nothing.
   | { type: "observer-failed"; observer: string; on: string; why: string };
 
@@ -46,6 +51,7 @@ export type EventType = GateEvent["type"];
 /** A Record, so a new event type has to say whether it ends a request. */
 export const ENDS_REQUEST: Readonly<Record<EventType, boolean>> = {
   requested: false,
+  described: false,
   "references-found": false,
   "tier-decided": false,
   asked: false,
@@ -54,6 +60,7 @@ export const ENDS_REQUEST: Readonly<Record<EventType, boolean>> = {
   spawned: false,
   refused: true,
   exited: true,
+  "signed-out": false,
   "observer-failed": false,
 };
 

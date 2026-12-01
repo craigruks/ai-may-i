@@ -17,7 +17,7 @@ import {
   HELPER_GRACE_MS,
   type MacShell,
   type ShellResult,
-  TITLE,
+  titleFor,
 } from "./dialog.js";
 import type { Prompt, PromptAnswer, Question } from "./prompt.js";
 
@@ -38,7 +38,7 @@ export function notificationArgs(q: Question): string[] {
   const n = q.references.length;
   const reach = n === 0 ? "unknown references" : `${n} ${n === 1 ? "reference" : "references"}`;
   return [
-    ["--title", TITLE],
+    ["--title", titleFor(q)],
     ["--message", `${q.agent} · ${short(q.command)} · ${reach}`],
     ["--actions", "Review"],
     ["--sound", "default"],

@@ -17,6 +17,8 @@ export interface Question {
   unreadable: readonly string[];
   cwd: string;
   timeoutSeconds: number;
+  /** Who the approved command acts as: the prod token, or the person (Touch ID). */
+  runsAs?: "token" | "you";
 }
 
 export interface PromptAnswer {
@@ -69,6 +71,8 @@ export function renderQuestion(q: Question): string {
     "",
     ...reach(q),
     "",
-    "Approve gives this one command the production token.",
+    q.runsAs === "you"
+      ? "Approve runs this one command as you: 1Password asks for Touch ID, and may-i signs out after."
+      : "Approve gives this one command the production token.",
   ].join("\n");
 }

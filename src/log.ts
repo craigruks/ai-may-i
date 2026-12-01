@@ -24,7 +24,10 @@ export function parseSince(raw: string, now: Date): Date | string {
 function how(r: Receipt): string {
   if (r.outcome === "refused") return `refused: ${r.why ?? "no reason recorded"}`;
   const asked = r.events.some((e) => e.type === "asked");
-  return `${asked ? "approved" : "allowed"}, exit ${r.code ?? "?"}`;
+  const asYou = r.events.some((e) => e.type === "allowed" && e.credentials === "user");
+  const signoutFailed = r.events.some((e) => e.type === "signed-out" && !e.ok);
+  const verb = asked ? (asYou ? "approved as you" : "approved") : "allowed";
+  return `${verb}, exit ${r.code ?? "?"}${signoutFailed ? ", sign-out failed" : ""}`;
 }
 
 export function formatLog(receipts: readonly Receipt[], filter: LogFilter): string[] {

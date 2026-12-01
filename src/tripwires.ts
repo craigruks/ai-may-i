@@ -7,14 +7,15 @@
  *  - no event carries a secret value: the caller's own token, or the prod token
  *    once it has been read;
  *  - no tier is looser than the user's own config alone would make it, which is
- *    what "a repo file can only tighten" means on the wire.
+ *    what "a repo file can only tighten" means on the wire;
+ *  - a run as the person never ends without signing out of 1Password.
  *
  * The gate runs them inline and refuses when one trips. `scan` runs them over a
  * finished stream, which is how the test suite checks every test and how
  * `may-i verify` checks the receipts.
  */
 
-import type { GateEvent, Tier } from "./events.js";
+import type { Credentials, GateEvent, Tier } from "./events.js";
 import { isLooser } from "./policy.js";
 
 export interface Tripwires {
@@ -29,6 +30,8 @@ interface Seen {
   approved: boolean;
   allowed: boolean;
   refused: boolean;
+  credentials: Credentials | null;
+  signedOut: boolean;
 }
 
 function spawnTrip(seen: Seen): string | null {
@@ -51,7 +54,15 @@ function orderTrip(event: GateEvent, seen: Seen): string | null {
       return null;
     case "allowed":
       seen.allowed = true;
+      seen.credentials = event.credentials;
       return null;
+    case "signed-out":
+      seen.signedOut = true;
+      return seen.credentials === "user" ? null : "signed out of a run that was not as the user";
+    case "exited":
+      return seen.credentials === "user" && !seen.signedOut
+        ? "a run as the user ended without signing out"
+        : null;
     case "refused":
       seen.refused = true;
       return null;
@@ -78,6 +89,8 @@ export function createTripwires(): Tripwires {
         approved: false,
         allowed: false,
         refused: false,
+        credentials: null,
+        signedOut: false,
       };
       requests.set(event.id, seen);
       return orderTrip(event, seen);
