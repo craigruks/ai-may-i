@@ -19,6 +19,8 @@ minor version can change behaviour.
   A described program named inside another command is refused.
 - Events `described` and `signed-out`, credentials `user`, and a tripwire: a run as you
   never ends without signing out. `may-i log` says "approved as you".
+- `MAY_I_REQUEST`: every command may-i runs gets the request's id, so a tool can tell
+  it was gated and its logs can name the receipt.
 - `examples/check-env-files.ts`: holds each recipe's env file to the secrets its script
   reads, so an approval lists only the fields that command uses. Runs in pre-commit and CI.
   The examples now give each recipe a file of its own.

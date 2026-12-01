@@ -33,6 +33,14 @@ to run. These options also take the `--agent=<id>` form.
 | `may-i verify` | Checks every receipt again from its own events, and exits 1 on any problem. |
 | `may-i doctor` | Checks the Keychain item, the receipts file and `alerter`. |
 
+## What the command gets
+
+Every command may-i runs gets `MAY_I_REQUEST`, set to the request's id: the same id
+as its receipt, so `may-i log` and the command's own logs line up. A tool can check
+it to insist on running behind may-i, and re-run itself as `may-i -- <tool> …` when
+it is missing. may-i sets it last, so a caller cannot choose its value, but it is a
+convention, not a proof: any process can set the variable itself.
+
 ## Exit codes
 
 | Code | When |

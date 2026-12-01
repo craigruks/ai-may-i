@@ -281,7 +281,10 @@ function approve(
 function execute(command: readonly string[], granted: Granted, deps: GateDeps, s: Stream) {
   const asPerson = granted.credentials === "user";
   s.emit({ type: "spawned", program: basename(command[0] ?? "") });
-  const code = deps.spawn(command, granted.env, { shield: asPerson });
+  // Tells the command it was gated, and which receipt is its own. Set last, so
+  // a caller cannot choose it. A convention, not a proof: anything can set it.
+  const env = { ...granted.env, MAY_I_REQUEST: s.id };
+  const code = deps.spawn(command, env, { shield: asPerson });
   const { opPath } = deps.config;
   if (asPerson && opPath !== null && deps.capture) {
     // The sign-out gets no program's settings: only what op itself needs.

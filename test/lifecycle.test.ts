@@ -24,7 +24,7 @@ describe("gate: allow tier", () => {
       "spawned",
       "exited",
     ]);
-    expect(h.spawned).toEqual([{ argv: STAGING, env: STAGING_ENV }]);
+    expect(h.spawned).toEqual([{ argv: STAGING, env: { ...STAGING_ENV, MAY_I_REQUEST: "r1" } }]);
     expect(h.events).toContainEqual(expect.objectContaining({ type: "exited", code: 3 }));
   });
 
@@ -167,7 +167,11 @@ describe("gate: the prod token", () => {
   it("goes to the approved command's environment, in place of the caller's token", () => {
     const h = harness({ env: { ...STAGING_ENV, PATH: "/usr/bin" } });
     gate({ command: PROD }, h.deps);
-    expect(h.spawned[0]?.env).toEqual({ OP_SERVICE_ACCOUNT_TOKEN: PROD_TOKEN, PATH: "/usr/bin" });
+    expect(h.spawned[0]?.env).toEqual({
+      OP_SERVICE_ACCOUNT_TOKEN: PROD_TOKEN,
+      PATH: "/usr/bin",
+      MAY_I_REQUEST: "r1",
+    });
     expect(h.events).toContainEqual(
       expect.objectContaining({ type: "allowed", credentials: "keychain" }),
     );

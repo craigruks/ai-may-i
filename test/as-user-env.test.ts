@@ -49,7 +49,11 @@ function run(command: string[], over: { capture?: Capture | undefined } = {}) {
 describe("the environment of a run as you", () => {
   it("gives the described program, its describer and the sign-out only the allowlist", () => {
     const { h, calls } = run(["mytool", "sync", "x"]);
-    expect(h.spawned[0]?.env).toEqual({ ...PERSON_ENV, MYTOOL_ROOT: "/Volumes/hdd/mytool" });
+    expect(h.spawned[0]?.env).toEqual({
+      ...PERSON_ENV,
+      MYTOOL_ROOT: "/Volumes/hdd/mytool",
+      MAY_I_REQUEST: "r1",
+    });
     const [describer, signout] = calls;
     expect(describer?.env).toEqual({ ...PERSON_ENV, MYTOOL_ROOT: "/Volumes/hdd/mytool" });
     expect(signout?.env).toEqual(PERSON_ENV);
@@ -57,12 +61,13 @@ describe("the environment of a run as you", () => {
 
   it("gives a plain op command the allowlist too, so a PATH shim cannot stand in for op", () => {
     const { h } = run(["op", "read", "op://Personal/x/password"]);
-    expect(h.spawned[0]?.env).toEqual(PERSON_ENV);
+    expect(h.spawned[0]?.env).toEqual({ ...PERSON_ENV, MAY_I_REQUEST: "r1" });
   });
 
   it("leaves the prod-token path's environment exactly as it was", () => {
     const { h } = run(["op", "read", "op://Prod/db/password"]);
     expect(h.spawned[0]?.env).toEqual({
+      MAY_I_REQUEST: "r1",
       ...AGENT_ENV,
       OP_SERVICE_ACCOUNT_TOKEN: expect.any(String),
     });

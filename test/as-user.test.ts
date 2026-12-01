@@ -125,7 +125,7 @@ function checkEnvironments(h: ReturnType<typeof harness>, calls: readonly Call[]
   const asUser = h.events.some((e) => e.type === "allowed" && e.credentials === "user");
   for (const run of h.spawned) {
     if (!asUser) {
-      expect(run.env).toEqual(CALLER_ENV);
+      expect(run.env).toEqual({ ...CALLER_ENV, MAY_I_REQUEST: "r1" });
       continue;
     }
     for (const k of IDENTITY_VARS) expect(run.env[k]).toBeUndefined();
